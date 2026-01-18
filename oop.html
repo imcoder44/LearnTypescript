@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeScript Notes - OOP & Generics</title>
+    <style>
+        /* Base Reset & Typography */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            line-height: 1.8;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        /* Layout Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        /* Headers */
+        h1 {
+            text-align: center;
+            color: #3178c6;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            margin-top: 50px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 50px;
+            font-size: 1.1rem;
+        }
+
+        /* Navigation Buttons */
+        .nav-btn {
+            position: absolute;
+            top: 0;
+            padding: 12px 25px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #1a1a2e;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        .nav-btn:hover { transform: translateY(-3px); }
+
+        .back-btn {
+            left: 0;
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            box-shadow: 0 5px 20px rgba(79, 195, 247, 0.4);
+        }
+        .back-btn:hover { box-shadow: 0 8px 25px rgba(79, 195, 247, 0.6); }
+
+        .next-btn {
+            right: 0;
+            background: linear-gradient(145deg, #66bb6a, #43a047);
+            box-shadow: 0 5px 20px rgba(102, 187, 106, 0.4);
+        }
+        .next-btn:hover { box-shadow: 0 8px 25px rgba(102, 187, 106, 0.6); }
+
+        @media (max-width: 768px) {
+            .nav-btn { position: static; display: block; width: 100%; text-align: center; margin-bottom: 15px; }
+            h1 { margin-top: 20px; }
+        }
+
+        /* Topic Cards */
+        .topic {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 35px;
+            margin-bottom: 40px;
+            border-left: 5px solid #3178c6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+        .topic:hover { transform: translateX(5px); }
+
+        /* Topic Themes */
+        .topic.class { border-left-color: #ff9800; }
+        .topic.pillars { border-left-color: #9c27b0; }
+        .topic.interface { border-left-color: #00bcd4; }
+        .topic.generics { border-left-color: #ffeb3b; }
+
+        .topic-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .topic-icon {
+            width: 55px; height: 55px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+            color: white;
+            background: #333;
+        }
+
+        .topic.class .topic-icon { background: #ff9800; }
+        .topic.pillars .topic-icon { background: #9c27b0; }
+        .topic.interface .topic-icon { background: #00bcd4; }
+        .topic.generics .topic-icon { background: #fbc02d; color: #333; }
+
+        h2 { color: #4fc3f7; font-size: 1.8rem; }
+        .topic.class h2 { color: #ffcc80; }
+        .topic.pillars h2 { color: #ce93d8; }
+        .topic.interface h2 { color: #80deea; }
+        .topic.generics h2 { color: #fff59d; }
+
+        h3 { color: #81d4fa; margin: 25px 0 15px 0; font-size: 1.3rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+        p, li { color: #b0b0b0; margin-bottom: 10px; }
+        ul { margin-left: 25px; margin-bottom: 20px; }
+        strong { color: #e0e0e0; font-weight: 600; }
+
+        /* Code Containers */
+        .code-container {
+            margin: 25px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .code-header {
+            background: #252526;
+            padding: 8px 20px;
+            font-size: 0.8rem;
+            color: #999;
+            border-bottom: 1px solid #333;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .code-label {
+            background: #3178c6; color: white;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        pre { background: #1e1e1e; padding: 25px; overflow-x: auto; font-size: 0.95rem; }
+        code { font-family: 'Fira Code', 'Consolas', monospace; line-height: 1.6; }
+
+        /* Syntax Highlighting */
+        .keyword { color: #c586c0; }
+        .type { color: #4ec9b0; }
+        .string { color: #ce9178; }
+        .number { color: #b5cea8; }
+        .comment { color: #6a9955; font-style: italic; }
+        .function { color: #dcdcaa; }
+        .variable { color: #9cdcfe; }
+        .property { color: #9cdcfe; }
+
+        footer {
+            text-align: center; margin-top: 60px; padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1); color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="typescript3.html" class="nav-btn back-btn">← Previous: Functions & Arrays</a>
+        <a href="typescript4.html" class="nav-btn next-btn">Next: Advanced TS →</a>
+
+        <h1>📘 TypeScript Notes - Part 4</h1>
+        <p class="subtitle">Object-Oriented Programming (OOP) & Generics</p>
+
+        <div class="topic class">
+            <div class="topic-header">
+                <div class="topic-icon">🏛️</div>
+                <h2>Classes, Objects & Constructors</h2>
+            </div>
+            
+            <p><strong>Classes</strong> are blueprints for creating objects. They encapsulate data (properties) and behavior (methods). An <strong>Object</strong> is an instance of a class.</p>
+            
+            <h3>📌 Basic Class Structure</h3>
+            <p>In TypeScript, we declare property types inside the class and initialize them in the <strong>constructor</strong>.</p>
+            
+            <div class="code-container">
+                <div class="code-header"><span>Class Definition</span><span class="code-label" style="background: #ff9800;">OOP</span></div>
+                <pre><code><span class="keyword">class</span> <span class="type">Car</span> {
+    <span class="comment">// Properties (Fields)</span>
+    <span class="property">brand</span>: <span class="type">string</span>;
+    <span class="property">speed</span>: <span class="type">number</span>;
+
+    <span class="comment">// Constructor: Runs when creating a new instance</span>
+    <span class="keyword">constructor</span>(<span class="variable">brand</span>: <span class="type">string</span>, <span class="variable">speed</span>: <span class="type">number</span>) {
+        <span class="keyword">this</span>.<span class="property">brand</span> = <span class="variable">brand</span>;
+        <span class="keyword">this</span>.<span class="property">speed</span> = <span class="variable">speed</span>;
+    }
+
+    <span class="comment">// Method (Behavior)</span>
+    <span class="function">drive</span>(): <span class="type">void</span> {
+        <span class="variable">console</span>.<span class="function">log</span>(<span class="string">`Driving ${<span class="keyword">this</span>.<span class="property">brand</span>} at ${<span class="keyword">this</span>.<span class="property">speed</span>} mph`</span>);
+    }
+}
+
+<span class="comment">// Object Creation (Instance)</span>
+<span class="keyword">const</span> <span class="variable">myCar</span> = <span class="keyword">new</span> <span class="type">Car</span>(<span class="string">"Tesla"</span>, <span class="number">120</span>);
+<span class="variable">myCar</span>.<span class="function">drive</span>();</code></pre>
+            </div>
+        </div>
+
+        <div class="topic pillars">
+            <div class="topic-header">
+                <div class="topic-icon">🧱</div>
+                <h2>The 4 Pillars of OOP</h2>
+            </div>
+
+            <h3>1️⃣ Inheritance</h3>
+            <p>Allows a class (Child) to acquire properties and methods from another class (Parent) using the <code>extends</code> keyword.</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">class</span> <span class="type">Animal</span> {
+    <span class="function">move</span>() { <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Moving..."</span>); }
+}
+
+<span class="keyword">class</span> <span class="type">Dog</span> <span class="keyword">extends</span> <span class="type">Animal</span> {
+    <span class="function">bark</span>() { <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Woof!"</span>); }
+}
+
+<span class="keyword">const</span> <span class="variable">dog</span> = <span class="keyword">new</span> <span class="type">Dog</span>();
+<span class="variable">dog</span>.<span class="function">move</span>(); <span class="comment">// Inherited from Animal</span>
+<span class="variable">dog</span>.<span class="function">bark</span>(); <span class="comment">// Defined in Dog</span></code></pre>
+            </div>
+
+            <h3>2️⃣ Encapsulation (Access Modifiers)</h3>
+            <p>Controls who can access the properties of a class. TypeScript provides three modifiers:</p>
+            <ul>
+                <li><strong>public:</strong> (Default) Accessible anywhere.</li>
+                <li><strong>private:</strong> Accessible ONLY within the class.</li>
+                <li><strong>protected:</strong> Accessible within the class and its subclasses (children).</li>
+            </ul>
+            <div class="code-container">
+                <pre><code><span class="keyword">class</span> <span class="type">BankAccount</span> {
+    <span class="keyword">private</span> <span class="property">balance</span>: <span class="type">number</span>; <span class="comment">// Hidden from outside</span>
+
+    <span class="keyword">constructor</span>(<span class="variable">initial</span>: <span class="type">number</span>) {
+        <span class="keyword">this</span>.<span class="property">balance</span> = <span class="variable">initial</span>;
+    }
+
+    <span class="keyword">public</span> <span class="function">deposit</span>(<span class="variable">amount</span>: <span class="type">number</span>) {
+        <span class="keyword">this</span>.<span class="property">balance</span> += <span class="variable">amount</span>; <span class="comment">// Allowed (inside class)</span>
+    }
+}
+
+<span class="keyword">const</span> <span class="variable">account</span> = <span class="keyword">new</span> <span class="type">BankAccount</span>(<span class="number">100</span>);
+<span class="variable">account</span>.<span class="function">deposit</span>(<span class="number">50</span>);
+<span class="comment">// account.balance = 500; // ❌ Error: Property 'balance' is private</span></code></pre>
+            </div>
+
+            <h3>3️⃣ Polymorphism</h3>
+            <p>The ability for a method to behave differently based on the object that calls it (Method Overriding).</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">class</span> <span class="type">Shape</span> {
+    <span class="function">area</span>(): <span class="type">number</span> { <span class="keyword">return</span> <span class="number">0</span>; }
+}
+
+<span class="keyword">class</span> <span class="type">Circle</span> <span class="keyword">extends</span> <span class="type">Shape</span> {
+    <span class="keyword">constructor</span>(<span class="keyword">public</span> <span class="variable">radius</span>: <span class="type">number</span>) { <span class="keyword">super</span>(); }
+    
+    <span class="comment">// Overriding the parent method</span>
+    <span class="function">area</span>(): <span class="type">number</span> {
+        <span class="keyword">return</span> <span class="variable">Math</span>.<span class="property">PI</span> * <span class="keyword">this</span>.<span class="property">radius</span> ** <span class="number">2</span>;
+    }
+}</code></pre>
+            </div>
+
+            <h3>4️⃣ Abstraction</h3>
+            <p>Hiding implementation details. An <strong>abstract class</strong> cannot be instantiated directly and serves as a base class. It can contain <strong>abstract methods</strong> which must be implemented by children.</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">abstract class</span> <span class="type">Employee</span> {
+    <span class="keyword">constructor</span>(<span class="keyword">public</span> <span class="variable">name</span>: <span class="type">string</span>) {}
+
+    <span class="comment">// Abstract method: No body, children MUST implement this</span>
+    <span class="keyword">abstract</span> <span class="function">calculateSalary</span>(): <span class="type">number</span>;
+}
+
+<span class="keyword">class</span> <span class="type">FullTime</span> <span class="keyword">extends</span> <span class="type">Employee</span> {
+    <span class="function">calculateSalary</span>(): <span class="type">number</span> { <span class="keyword">return</span> <span class="number">5000</span>; }
+}
+
+<span class="comment">// const e = new Employee("Bob"); // ❌ Error: Cannot create instance of abstract class</span></code></pre>
+            </div>
+        </div>
+
+        <div class="topic interface">
+            <div class="topic-header">
+                <div class="topic-icon">🧩</div>
+                <h2>Interfaces with Classes</h2>
+            </div>
+            
+            <p>While <code>extends</code> is for inheritance, <code>implements</code> is used when a class agrees to follow a specific contract defined by an Interface.</p>
+
+            <div class="code-container">
+                <div class="code-header"><span>Implementing Interfaces</span><span class="code-label" style="background: #00bcd4;">Interface</span></div>
+                <pre><code><span class="keyword">interface</span> <span class="type">Playable</span> {
+    <span class="function">play</span>(): <span class="type">void</span>;
+    <span class="function">stop</span>(): <span class="type">void</span>;
+}
+
+<span class="keyword">class</span> <span class="type">MusicPlayer</span> <span class="keyword">implements</span> <span class="type">Playable</span> {
+    <span class="function">play</span>() {
+        <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Playing music..."</span>);
+    }
+    
+    <span class="function">stop</span>() {
+        <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Stopping music."</span>);
+    }
+}
+<span class="comment">// If MusicPlayer forgets 'stop()', TS will throw an error.</span></code></pre>
+            </div>
+        </div>
+
+        <div class="topic generics">
+            <div class="topic-header">
+                <div class="topic-icon">🧬</div>
+                <h2>Generics</h2>
+            </div>
+            
+            <p><strong>Generics</strong> allow you to create reusable components that work with a variety of types rather than a single one. Think of them as variables for types, usually denoted by <code>&lt;T&gt;</code>.</p>
+            
+            <h3>📌 Generic Functions</h3>
+            <p>This function captures the type of the argument passed to it.</p>
+            <div class="code-container">
+                <div class="code-header"><span>Generic Function</span><span class="code-label" style="background: #fbc02d; color:#333;">Generics</span></div>
+                <pre><code><span class="comment">// Without generics, we might use 'any', which loses type safety.</span>
+<span class="comment">// With generics &lt;T&gt;, we preserve the type.</span>
+
+<span class="keyword">function</span> <span class="function">identity</span>&lt;<span class="type">T</span>&gt;(<span class="variable">arg</span>: <span class="type">T</span>): <span class="type">T</span> {
+    <span class="keyword">return</span> <span class="variable">arg</span>;
+}
+
+<span class="keyword">let</span> <span class="variable">output1</span> = <span class="function">identity</span>&lt;<span class="type">string</span>&gt;(<span class="string">"Hello"</span>); <span class="comment">// T becomes string</span>
+<span class="keyword">let</span> <span class="variable">output2</span> = <span class="function">identity</span>&lt;<span class="type">number</span>&gt;(<span class="number">100</span>);     <span class="comment">// T becomes number</span></code></pre>
+            </div>
+
+            <h3>📌 Generic Classes</h3>
+            <p>Classes can also be generic to handle different data types flexibly.</p>
+            <div class="code-container">
+                <div class="code-header"><span>Generic Class</span><span class="code-label" style="background: #fbc02d; color:#333;">Generics</span></div>
+                <pre><code><span class="keyword">class</span> <span class="type">Box</span>&lt;<span class="type">T</span>&gt; {
+    <span class="keyword">private</span> <span class="property">contents</span>: <span class="type">T</span>;
+
+    <span class="keyword">constructor</span>(<span class="variable">val</span>: <span class="type">T</span>) {
+        <span class="keyword">this</span>.<span class="property">contents</span> = <span class="variable">val</span>;
+    }
+
+    <span class="function">getContents</span>(): <span class="type">T</span> {
+        <span class="keyword">return</span> <span class="keyword">this</span>.<span class="property">contents</span>;
+    }
+}
+
+<span class="keyword">const</span> <span class="variable">numberBox</span> = <span class="keyword">new</span> <span class="type">Box</span>&lt;<span class="type">number</span>&gt;(<span class="number">123</span>);
+<span class="keyword">const</span> <span class="variable">stringBox</span> = <span class="keyword">new</span> <span class="type">Box</span>&lt;<span class="type">string</span>&gt;(<span class="string">"Gift"</span>);</code></pre>
+            </div>
+        </div>
+
+        <footer>
+            <p>TypeScript Notes Part 4 | OOP, Interfaces & Generics</p>
+            <p style="margin-top: 10px; color: #888;">💙 TypeScript - JavaScript with syntax for types</p>
+        </footer>
+    </div>
+    
+    <script type="module" src="dist/oop.js"></script>
+</body>
+</html>

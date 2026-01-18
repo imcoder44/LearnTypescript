@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeScript Compilation Process</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            line-height: 1.8;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #3178c6;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        /* Pipeline Flow */
+        .pipeline {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: rgba(49, 120, 198, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(49, 120, 198, 0.3);
+        }
+
+        .pipeline-step {
+            background: linear-gradient(145deg, #3178c6, #2563a3);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(49, 120, 198, 0.4);
+            transition: transform 0.3s ease;
+        }
+
+        .pipeline-step:hover {
+            transform: translateY(-3px);
+        }
+
+        .pipeline-arrow {
+            color: #3178c6;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Phase Cards */
+        .phase {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-left: 5px solid #3178c6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .phase:hover {
+            transform: translateX(5px);
+        }
+
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .phase-number {
+            background: #3178c6;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        h2 {
+            color: #4fc3f7;
+            font-size: 1.6rem;
+        }
+
+        h3 {
+            color: #81d4fa;
+            margin: 20px 0 10px 0;
+            font-size: 1.2rem;
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: #b0b0b0;
+        }
+
+        /* Code Blocks */
+        .code-container {
+            margin: 20px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .code-header {
+            background: #2d2d2d;
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            color: #888;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-label {
+            background: #3178c6;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        pre {
+            background: #1e1e1e;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 0;
+        }
+
+        code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Syntax Highlighting */
+        .keyword { color: #c586c0; }
+        .type { color: #4ec9b0; }
+        .string { color: #ce9178; }
+        .number { color: #b5cea8; }
+        .comment { color: #6a9955; }
+        .function { color: #dcdcaa; }
+        .variable { color: #9cdcfe; }
+        .operator { color: #d4d4d4; }
+        .property { color: #9cdcfe; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #3178c6;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        tr:hover {
+            background: rgba(49, 120, 198, 0.1);
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 15px 0 15px 25px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            color: #b0b0b0;
+        }
+
+        /* Info Boxes */
+        .info-box {
+            background: rgba(49, 120, 198, 0.15);
+            border: 1px solid rgba(49, 120, 198, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-box.warning {
+            background: rgba(255, 193, 7, 0.15);
+            border-color: rgba(255, 193, 7, 0.4);
+        }
+
+        .info-box.success {
+            background: rgba(76, 175, 80, 0.15);
+            border-color: rgba(76, 175, 80, 0.4);
+        }
+
+        .info-box-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+        }
+
+        /* Visual Diagrams */
+        .diagram {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            text-align: center;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .diagram-flow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .diagram-box {
+            background: linear-gradient(145deg, #2a4a7a, #1e3a5f);
+            padding: 15px 30px;
+            border-radius: 8px;
+            border: 2px solid #3178c6;
+            min-width: 200px;
+        }
+
+        .diagram-arrow-down {
+            color: #3178c6;
+            font-size: 1.5rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(145deg, rgba(49, 120, 198, 0.2), rgba(49, 120, 198, 0.1));
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 40px;
+            border: 2px solid #3178c6;
+        }
+
+        .summary h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #666;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; }
+            .pipeline { flex-direction: column; }
+            .pipeline-arrow { transform: rotate(90deg); }
+            .phase { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔷 TypeScript Compilation Process</h1>
+        <p class="subtitle">Understanding how <code>tsc</code> converts .ts files to .js files</p>
+
+        <!-- Navigation Button -->
+        <div style="text-align: center; margin-bottom: 30px;">
+            <button onclick="window.location.href='typescript.html'" style="
+                background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+                color: #1a1a2e;
+                border: none;
+                padding: 15px 40px;
+                font-size: 1.1rem;
+                font-weight: bold;
+                border-radius: 50px;
+                cursor: pointer;
+                box-shadow: 0 5px 20px rgba(79, 195, 247, 0.4);
+                transition: all 0.3s ease;
+            " onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 8px 25px rgba(79, 195, 247, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(79, 195, 247, 0.4)'">
+                📘 TypeScript Notes →
+            </button>
+        </div>
+
+        <!-- Pipeline Overview -->
+        <div class="pipeline">
+            <div class="pipeline-step">📄 index.ts</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">🔤 Lexer</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">🌳 Parser</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">📊 AST</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">🔗 Binder</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">✅ Checker</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">📤 Emitter</div>
+            <span class="pipeline-arrow">→</span>
+            <div class="pipeline-step">📄 index.js</div>
+        </div>
+
+        <!-- Example Source Code -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">📄</div>
+                <h2>Our Example: index.ts</h2>
+            </div>
+            <p>Let's trace this TypeScript code through the entire compilation process:</p>
+            
+            <div class="code-container">
+                <div class="code-header">
+                    <span>index.ts</span>
+                    <span class="code-label">TypeScript Source</span>
+                </div>
+                <pre><code><span class="keyword">interface</span> <span class="type">User</span> {
+    <span class="property">name</span>: <span class="type">string</span>;
+    <span class="property">age</span>: <span class="type">number</span>;
+}
+
+<span class="keyword">function</span> <span class="function">greet</span>(<span class="variable">user</span>: <span class="type">User</span>): <span class="type">string</span> {
+    <span class="keyword">return</span> <span class="string">`Hello, ${<span class="variable">user</span>.<span class="property">name</span>}!`</span>;
+}
+
+<span class="keyword">const</span> <span class="variable">person</span>: <span class="type">User</span> = { <span class="property">name</span>: <span class="string">"Alice"</span>, <span class="property">age</span>: <span class="number">25</span> };
+<span class="variable">console</span>.<span class="function">log</span>(<span class="function">greet</span>(<span class="variable">person</span>));</code></pre>
+            </div>
+        </div>
+
+        <!-- Phase 1: Lexer -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">1</div>
+                <h2>Lexer (Lexical Analysis / Tokenization)</h2>
+            </div>
+            
+            <h3>📌 What is a Lexer?</h3>
+            <p>The <strong>Lexer</strong> (also called <strong>Scanner</strong> or <strong>Tokenizer</strong>) is the first phase of compilation. It reads the raw source code character by character and breaks it down into meaningful chunks called <strong>tokens</strong>.</p>
+
+            <h3>📌 What are Tokens?</h3>
+            <p>Tokens are the smallest units of meaningful code. Each token has a <strong>type</strong> and a <strong>value</strong>.</p>
+
+            <div class="info-box">
+                <div class="info-box-title">💡 Think of it like this:</div>
+                <p>Just like how we break a sentence into words, the lexer breaks code into tokens. The sentence "I love TypeScript" becomes ["I", "love", "TypeScript"].</p>
+            </div>
+
+            <h3>📌 Token Types in TypeScript</h3>
+            <table>
+                <tr>
+                    <th>Token Type</th>
+                    <th>Examples</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td><strong>Keywords</strong></td>
+                    <td><code>interface</code>, <code>function</code>, <code>const</code>, <code>return</code></td>
+                    <td>Reserved words with special meaning</td>
+                </tr>
+                <tr>
+                    <td><strong>Identifiers</strong></td>
+                    <td><code>User</code>, <code>greet</code>, <code>person</code>, <code>name</code></td>
+                    <td>Names given by programmers</td>
+                </tr>
+                <tr>
+                    <td><strong>Literals</strong></td>
+                    <td><code>"Alice"</code>, <code>25</code></td>
+                    <td>Fixed values in code</td>
+                </tr>
+                <tr>
+                    <td><strong>Operators</strong></td>
+                    <td><code>:</code>, <code>=</code>, <code>{</code>, <code>}</code>, <code>(</code>, <code>)</code></td>
+                    <td>Symbols that perform operations</td>
+                </tr>
+                <tr>
+                    <td><strong>Punctuation</strong></td>
+                    <td><code>;</code>, <code>,</code></td>
+                    <td>Separators and terminators</td>
+                </tr>
+            </table>
+
+            <h3>📌 Example: Tokenizing Our Code</h3>
+            <p>For the line: <code>const person: User = { name: "Alice", age: 25 };</code></p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Token Stream Output</span>
+                    <span class="code-label">Lexer Output</span>
+                </div>
+                <pre><code><span class="comment">// Lexer breaks the code into these tokens:</span>
+
+[
+  { <span class="property">type</span>: <span class="string">"Keyword"</span>,      <span class="property">value</span>: <span class="string">"const"</span>,   <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">1</span> } },
+  { <span class="property">type</span>: <span class="string">"Identifier"</span>,   <span class="property">value</span>: <span class="string">"person"</span>,  <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">7</span> } },
+  { <span class="property">type</span>: <span class="string">"Colon"</span>,        <span class="property">value</span>: <span class="string">":"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">13</span> } },
+  { <span class="property">type</span>: <span class="string">"Identifier"</span>,   <span class="property">value</span>: <span class="string">"User"</span>,    <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">15</span> } },
+  { <span class="property">type</span>: <span class="string">"Equals"</span>,       <span class="property">value</span>: <span class="string">"="</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">20</span> } },
+  { <span class="property">type</span>: <span class="string">"OpenBrace"</span>,    <span class="property">value</span>: <span class="string">"{"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">22</span> } },
+  { <span class="property">type</span>: <span class="string">"Identifier"</span>,   <span class="property">value</span>: <span class="string">"name"</span>,    <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">24</span> } },
+  { <span class="property">type</span>: <span class="string">"Colon"</span>,        <span class="property">value</span>: <span class="string">":"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">28</span> } },
+  { <span class="property">type</span>: <span class="string">"StringLiteral"</span>, <span class="property">value</span>: <span class="string">"Alice"</span>,  <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">30</span> } },
+  { <span class="property">type</span>: <span class="string">"Comma"</span>,        <span class="property">value</span>: <span class="string">","</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">37</span> } },
+  { <span class="property">type</span>: <span class="string">"Identifier"</span>,   <span class="property">value</span>: <span class="string">"age"</span>,     <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">39</span> } },
+  { <span class="property">type</span>: <span class="string">"Colon"</span>,        <span class="property">value</span>: <span class="string">":"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">42</span> } },
+  { <span class="property">type</span>: <span class="string">"NumericLiteral"</span>, <span class="property">value</span>: <span class="number">25</span>,      <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">44</span> } },
+  { <span class="property">type</span>: <span class="string">"CloseBrace"</span>,   <span class="property">value</span>: <span class="string">"}"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">47</span> } },
+  { <span class="property">type</span>: <span class="string">"Semicolon"</span>,    <span class="property">value</span>: <span class="string">";"</span>,       <span class="property">position</span>: { <span class="property">line</span>: <span class="number">10</span>, <span class="property">col</span>: <span class="number">48</span> } }
+]</code></pre>
+            </div>
+
+            <div class="info-box success">
+                <div class="info-box-title">✅ Key Points about Lexer</div>
+                <ul>
+                    <li>Removes whitespace and comments (they're not needed for execution)</li>
+                    <li>Tracks position (line & column) for error reporting</li>
+                    <li>Validates basic syntax (detects invalid characters)</li>
+                    <li>Creates a flat list of tokens (no hierarchy yet)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Phase 2: Parser -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">2</div>
+                <h2>Parser (Syntactic Analysis)</h2>
+            </div>
+
+            <h3>📌 What is a Parser?</h3>
+            <p>The <strong>Parser</strong> takes the flat list of tokens from the lexer and organizes them into a hierarchical tree structure called an <strong>Abstract Syntax Tree (AST)</strong>. It checks if the code follows the grammar rules of TypeScript.</p>
+
+            <div class="info-box">
+                <div class="info-box-title">💡 Think of it like this:</div>
+                <p>If lexer breaks a sentence into words, the parser determines the sentence structure: Subject → Verb → Object. It creates a grammatical structure from the tokens.</p>
+            </div>
+
+            <h3>📌 What the Parser Does</h3>
+            <ul>
+                <li><strong>Validates Grammar:</strong> Ensures tokens are in valid order</li>
+                <li><strong>Builds Tree Structure:</strong> Creates parent-child relationships</li>
+                <li><strong>Groups Expressions:</strong> Understands operator precedence</li>
+                <li><strong>Reports Syntax Errors:</strong> "Unexpected token", "Missing semicolon"</li>
+            </ul>
+
+            <h3>📌 Example: Parsing a Variable Declaration</h3>
+            <p>For: <code>const person: User = { name: "Alice", age: 25 };</code></p>
+
+            <div class="diagram">
+                <div class="diagram-flow">
+                    <div class="diagram-box"><strong>VariableStatement</strong></div>
+                    <div class="diagram-arrow-down">↓</div>
+                    <div class="diagram-box"><strong>VariableDeclarationList</strong> (const)</div>
+                    <div class="diagram-arrow-down">↓</div>
+                    <div class="diagram-box"><strong>VariableDeclaration</strong></div>
+                    <div class="diagram-arrow-down">↓ ↓ ↓</div>
+                    <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+                        <div class="diagram-box"><strong>Identifier</strong><br>person</div>
+                        <div class="diagram-box"><strong>TypeReference</strong><br>User</div>
+                        <div class="diagram-box"><strong>ObjectLiteral</strong><br>{ ... }</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 3: AST -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">3</div>
+                <h2>Abstract Syntax Tree (AST)</h2>
+            </div>
+
+            <h3>📌 What is an AST?</h3>
+            <p>The <strong>AST (Abstract Syntax Tree)</strong> is the output of the parser. It's a tree representation of the code's structure where each node represents a construct in the code.</p>
+
+            <h3>📌 Why "Abstract"?</h3>
+            <ul>
+                <li>Ignores punctuation like semicolons, parentheses (already understood from structure)</li>
+                <li>Focuses on the <strong>meaning</strong>, not the exact syntax</li>
+                <li>Different code can produce the same AST: <code>x+y</code> and <code>x + y</code></li>
+            </ul>
+
+            <h3>📌 AST Structure for Our Function</h3>
+            <p>For: <code>function greet(user: User): string { return `Hello, ${user.name}!`; }</code></p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>AST Representation (Simplified)</span>
+                    <span class="code-label">Tree Structure</span>
+                </div>
+                <pre><code>{
+  <span class="property">"kind"</span>: <span class="string">"FunctionDeclaration"</span>,
+  <span class="property">"name"</span>: {
+    <span class="property">"kind"</span>: <span class="string">"Identifier"</span>,
+    <span class="property">"text"</span>: <span class="string">"greet"</span>
+  },
+  <span class="property">"parameters"</span>: [
+    {
+      <span class="property">"kind"</span>: <span class="string">"Parameter"</span>,
+      <span class="property">"name"</span>: { <span class="property">"kind"</span>: <span class="string">"Identifier"</span>, <span class="property">"text"</span>: <span class="string">"user"</span> },
+      <span class="property">"type"</span>: { <span class="property">"kind"</span>: <span class="string">"TypeReference"</span>, <span class="property">"typeName"</span>: <span class="string">"User"</span> }
+    }
+  ],
+  <span class="property">"returnType"</span>: {
+    <span class="property">"kind"</span>: <span class="string">"StringKeyword"</span>
+  },
+  <span class="property">"body"</span>: {
+    <span class="property">"kind"</span>: <span class="string">"Block"</span>,
+    <span class="property">"statements"</span>: [
+      {
+        <span class="property">"kind"</span>: <span class="string">"ReturnStatement"</span>,
+        <span class="property">"expression"</span>: {
+          <span class="property">"kind"</span>: <span class="string">"TemplateExpression"</span>,
+          <span class="property">"head"</span>: <span class="string">"Hello, "</span>,
+          <span class="property">"spans"</span>: [
+            {
+              <span class="property">"expression"</span>: {
+                <span class="property">"kind"</span>: <span class="string">"PropertyAccessExpression"</span>,
+                <span class="property">"expression"</span>: { <span class="property">"text"</span>: <span class="string">"user"</span> },
+                <span class="property">"name"</span>: { <span class="property">"text"</span>: <span class="string">"name"</span> }
+              },
+              <span class="property">"literal"</span>: <span class="string">"!"</span>
+            }
+          ]
+        }
+      }
+    ]
+  }
+}</code></pre>
+            </div>
+
+            <div class="info-box">
+                <div class="info-box-title">🔧 Try it yourself!</div>
+                <p>You can explore ASTs visually at <strong>astexplorer.net</strong> - paste TypeScript code and see the tree structure!</p>
+            </div>
+        </div>
+
+        <!-- Phase 4: Binder -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">4</div>
+                <h2>Binder (Symbol Table Creation)</h2>
+            </div>
+
+            <h3>📌 What is the Binder?</h3>
+            <p>The <strong>Binder</strong> walks through the AST and creates a <strong>Symbol Table</strong>. It connects identifiers (names) to their declarations and establishes scope relationships.</p>
+
+            <h3>📌 What is a Symbol Table?</h3>
+            <p>A <strong>Symbol Table</strong> is a data structure that stores information about every named entity (variable, function, class, interface, etc.) in your code.</p>
+
+            <h3>📌 Symbol Table for Our Code</h3>
+            <table>
+                <tr>
+                    <th>Symbol Name</th>
+                    <th>Kind</th>
+                    <th>Type</th>
+                    <th>Scope</th>
+                    <th>Flags</th>
+                </tr>
+                <tr>
+                    <td><code>User</code></td>
+                    <td>Interface</td>
+                    <td>{ name: string, age: number }</td>
+                    <td>Global</td>
+                    <td>None</td>
+                </tr>
+                <tr>
+                    <td><code>greet</code></td>
+                    <td>Function</td>
+                    <td>(user: User) => string</td>
+                    <td>Global</td>
+                    <td>None</td>
+                </tr>
+                <tr>
+                    <td><code>user</code></td>
+                    <td>Parameter</td>
+                    <td>User</td>
+                    <td>Function: greet</td>
+                    <td>None</td>
+                </tr>
+                <tr>
+                    <td><code>person</code></td>
+                    <td>Variable</td>
+                    <td>User</td>
+                    <td>Global</td>
+                    <td>const (readonly)</td>
+                </tr>
+            </table>
+
+            <h3>📌 What the Binder Tracks</h3>
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Symbol Information</span>
+                    <span class="code-label">Binder Output</span>
+                </div>
+                <pre><code><span class="comment">// For each symbol, the Binder stores:</span>
+
+<span class="variable">Symbol</span> {
+  <span class="property">name</span>: <span class="string">"greet"</span>,                    <span class="comment">// The identifier name</span>
+  <span class="property">flags</span>: <span class="type">SymbolFlags.Function</span>,       <span class="comment">// What kind of symbol</span>
+  <span class="property">declarations</span>: [<span class="type">FunctionDeclaration</span>], <span class="comment">// Where it's declared</span>
+  <span class="property">valueDeclaration</span>: <span class="type">FunctionDeclaration</span>, <span class="comment">// Primary declaration</span>
+  <span class="property">members</span>: <span class="type">undefined</span>,              <span class="comment">// For classes/interfaces</span>
+  <span class="property">exports</span>: <span class="type">undefined</span>,              <span class="comment">// For modules</span>
+  <span class="property">parent</span>: <span class="type">SourceFileSymbol</span>,        <span class="comment">// Containing scope</span>
+}</code></pre>
+            </div>
+
+            <h3>📌 Scope Chain Example</h3>
+            <div class="diagram">
+                <div class="diagram-flow">
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #4a1a5c, #3d1550);">
+                        <strong>Global Scope</strong><br>
+                        User (interface), greet (function), person (const)
+                    </div>
+                    <div class="diagram-arrow-down">↓</div>
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #1a4a3c, #153d32);">
+                        <strong>Function Scope: greet</strong><br>
+                        user (parameter)
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box success">
+                <div class="info-box-title">✅ Key Tasks of Binder</div>
+                <ul>
+                    <li><strong>Creates Symbols:</strong> Entry for each named entity</li>
+                    <li><strong>Builds Scope Tree:</strong> Tracks which variables are visible where</li>
+                    <li><strong>Handles Hoisting:</strong> Function declarations are hoisted</li>
+                    <li><strong>Detects Duplicates:</strong> Same name declared twice in same scope</li>
+                    <li><strong>Links References:</strong> Connects usage to declaration</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Phase 5: Checker -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">5</div>
+                <h2>Type Checker (Semantic Analysis)</h2>
+            </div>
+
+            <h3>📌 What is the Type Checker?</h3>
+            <p>The <strong>Type Checker</strong> is the heart of TypeScript. It uses the AST and Symbol Table to verify that your code is type-safe. This is where TypeScript's magic happens!</p>
+
+            <h3>📌 What the Type Checker Does</h3>
+            <ul>
+                <li><strong>Type Inference:</strong> Automatically determines types when not specified</li>
+                <li><strong>Type Checking:</strong> Verifies assignments and operations are type-safe</li>
+                <li><strong>Error Reporting:</strong> Reports type mismatches</li>
+                <li><strong>Type Resolution:</strong> Resolves complex types (generics, unions, etc.)</li>
+            </ul>
+
+            <h3>📌 Type Checking Our Code</h3>
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Type Checker Validations</span>
+                    <span class="code-label">Semantic Analysis</span>
+                </div>
+                <pre><code><span class="comment">// ✅ Check 1: Does 'User' interface exist?</span>
+<span class="keyword">interface</span> <span class="type">User</span> { ... }  <span class="comment">// Found in Symbol Table ✓</span>
+
+<span class="comment">// ✅ Check 2: Does 'greet' return type match return statement?</span>
+<span class="keyword">function</span> <span class="function">greet</span>(...): <span class="type">string</span> {
+    <span class="keyword">return</span> <span class="string">`Hello, ...`</span>;  <span class="comment">// Template literal → string ✓</span>
+}
+
+<span class="comment">// ✅ Check 3: Does 'person' match 'User' interface?</span>
+<span class="keyword">const</span> <span class="variable">person</span>: <span class="type">User</span> = { 
+    <span class="property">name</span>: <span class="string">"Alice"</span>,  <span class="comment">// string ✓ (matches User.name)</span>
+    <span class="property">age</span>: <span class="number">25</span>          <span class="comment">// number ✓ (matches User.age)</span>
+};
+
+<span class="comment">// ✅ Check 4: Is 'greet(person)' valid?</span>
+<span class="function">greet</span>(<span class="variable">person</span>)  
+<span class="comment">// - person is of type User ✓</span>
+<span class="comment">// - greet expects User parameter ✓</span>
+<span class="comment">// - greet returns string → console.log accepts any ✓</span></code></pre>
+            </div>
+
+            <h3>📌 Type Error Examples</h3>
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Type Errors Detected</span>
+                    <span class="code-label">Error Examples</span>
+                </div>
+                <pre><code><span class="comment">// ❌ Error 1: Property missing</span>
+<span class="keyword">const</span> <span class="variable">badPerson</span>: <span class="type">User</span> = { <span class="property">name</span>: <span class="string">"Bob"</span> };
+<span class="comment">// Error: Property 'age' is missing in type '{ name: string }'</span>
+
+<span class="comment">// ❌ Error 2: Wrong type</span>
+<span class="keyword">const</span> <span class="variable">wrongPerson</span>: <span class="type">User</span> = { <span class="property">name</span>: <span class="string">"Bob"</span>, <span class="property">age</span>: <span class="string">"twenty"</span> };
+<span class="comment">// Error: Type 'string' is not assignable to type 'number'</span>
+
+<span class="comment">// ❌ Error 3: Invalid argument</span>
+<span class="function">greet</span>(<span class="string">"not a user"</span>);
+<span class="comment">// Error: Argument of type 'string' is not assignable to parameter of type 'User'</span>
+
+<span class="comment">// ❌ Error 4: Property doesn't exist</span>
+<span class="variable">person</span>.<span class="property">email</span>
+<span class="comment">// Error: Property 'email' does not exist on type 'User'</span></code></pre>
+            </div>
+
+            <h3>📌 Type Inference in Action</h3>
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Type Inference Examples</span>
+                    <span class="code-label">Automatic Types</span>
+                </div>
+                <pre><code><span class="comment">// TypeScript infers types automatically:</span>
+
+<span class="keyword">let</span> <span class="variable">x</span> = <span class="number">10</span>;           <span class="comment">// Inferred as: number</span>
+<span class="keyword">let</span> <span class="variable">y</span> = <span class="string">"hello"</span>;      <span class="comment">// Inferred as: string</span>
+<span class="keyword">let</span> <span class="variable">z</span> = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>];    <span class="comment">// Inferred as: number[]</span>
+
+<span class="comment">// Function return type inferred:</span>
+<span class="keyword">function</span> <span class="function">add</span>(<span class="variable">a</span>: <span class="type">number</span>, <span class="variable">b</span>: <span class="type">number</span>) {
+    <span class="keyword">return</span> <span class="variable">a</span> + <span class="variable">b</span>;      <span class="comment">// Return type inferred as: number</span>
+}</code></pre>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Important Note</div>
+                <p>The Type Checker is TypeScript-specific! JavaScript doesn't have a type checking phase. This is where TypeScript adds its value - catching errors before runtime.</p>
+            </div>
+        </div>
+
+        <!-- Phase 6: Emitter -->
+        <div class="phase">
+            <div class="phase-header">
+                <div class="phase-number">6</div>
+                <h2>Emitter (Code Generation)</h2>
+            </div>
+
+            <h3>📌 What is the Emitter?</h3>
+            <p>The <strong>Emitter</strong> is the final phase. It walks through the AST and generates JavaScript code. This is the transformation from TypeScript to JavaScript.</p>
+
+            <h3>📌 What the Emitter Does</h3>
+            <ul>
+                <li><strong>Removes Types:</strong> All type annotations are stripped away</li>
+                <li><strong>Transforms Syntax:</strong> Converts modern syntax to target ES version</li>
+                <li><strong>Removes Interfaces:</strong> Interfaces don't exist in JavaScript</li>
+                <li><strong>Generates .js Files:</strong> Creates the final output</li>
+                <li><strong>Generates .d.ts Files:</strong> Creates declaration files (optional)</li>
+                <li><strong>Generates Source Maps:</strong> Links JS back to TS for debugging</li>
+            </ul>
+
+            <h3>📌 Transformation: TypeScript → JavaScript</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>index.ts</span>
+                        <span class="code-label">Before (TypeScript)</span>
+                    </div>
+                    <pre><code><span class="keyword">interface</span> <span class="type">User</span> {
+    <span class="property">name</span>: <span class="type">string</span>;
+    <span class="property">age</span>: <span class="type">number</span>;
+}
+
+<span class="keyword">function</span> <span class="function">greet</span>(<span class="variable">user</span>: <span class="type">User</span>): <span class="type">string</span> {
+    <span class="keyword">return</span> <span class="string">`Hello, ${<span class="variable">user</span>.<span class="property">name</span>}!`</span>;
+}
+
+<span class="keyword">const</span> <span class="variable">person</span>: <span class="type">User</span> = { 
+    <span class="property">name</span>: <span class="string">"Alice"</span>, 
+    <span class="property">age</span>: <span class="number">25</span> 
+};
+
+<span class="variable">console</span>.<span class="function">log</span>(<span class="function">greet</span>(<span class="variable">person</span>));</code></pre>
+                </div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>index.js</span>
+                        <span class="code-label">After (JavaScript)</span>
+                    </div>
+                    <pre><code><span class="comment">// Interface is REMOVED completely!</span>
+<span class="comment">// (interfaces don't exist in JS)</span>
+
+
+<span class="keyword">function</span> <span class="function">greet</span>(<span class="variable">user</span>) {
+    <span class="keyword">return</span> <span class="string">`Hello, ${<span class="variable">user</span>.<span class="property">name</span>}!`</span>;
+}
+
+<span class="keyword">const</span> <span class="variable">person</span> = { 
+    <span class="property">name</span>: <span class="string">"Alice"</span>, 
+    <span class="property">age</span>: <span class="number">25</span> 
+};
+
+<span class="variable">console</span>.<span class="function">log</span>(<span class="function">greet</span>(<span class="variable">person</span>));</code></pre>
+                </div>
+            </div>
+
+            <h3>📌 What Gets Removed/Changed</h3>
+            <table>
+                <tr>
+                    <th>TypeScript Feature</th>
+                    <th>What Happens</th>
+                    <th>JavaScript Output</th>
+                </tr>
+                <tr>
+                    <td><code>interface User { ... }</code></td>
+                    <td>Completely removed</td>
+                    <td>(nothing)</td>
+                </tr>
+                <tr>
+                    <td><code>user: User</code></td>
+                    <td>Type annotation removed</td>
+                    <td><code>user</code></td>
+                </tr>
+                <tr>
+                    <td><code>): string {</code></td>
+                    <td>Return type removed</td>
+                    <td><code>) {</code></td>
+                </tr>
+                <tr>
+                    <td><code>const person: User</code></td>
+                    <td>Type annotation removed</td>
+                    <td><code>const person</code></td>
+                </tr>
+                <tr>
+                    <td><code>enum Color { ... }</code></td>
+                    <td>Converted to object</td>
+                    <td><code>var Color; (function...)</code></td>
+                </tr>
+                <tr>
+                    <td><code>class with private</code></td>
+                    <td>Depends on target</td>
+                    <td><code>#private</code> or removed</td>
+                </tr>
+            </table>
+
+            <h3>📌 Target-Specific Transformations</h3>
+            <div class="code-container">
+                <div class="code-header">
+                    <span>ES5 vs ES6+ Output</span>
+                    <span class="code-label">Target Differences</span>
+                </div>
+                <pre><code><span class="comment">// TypeScript Source:</span>
+<span class="keyword">const</span> <span class="variable">greet</span> = (<span class="variable">name</span>: <span class="type">string</span>) => <span class="string">`Hello, ${<span class="variable">name</span>}!`</span>;
+
+<span class="comment">// ─────────────────────────────────────────────</span>
+
+<span class="comment">// Output with target: "ES6" or higher:</span>
+<span class="keyword">const</span> <span class="variable">greet</span> = (<span class="variable">name</span>) => <span class="string">`Hello, ${<span class="variable">name</span>}!`</span>;
+
+<span class="comment">// Output with target: "ES5":</span>
+<span class="keyword">var</span> <span class="variable">greet</span> = <span class="keyword">function</span>(<span class="variable">name</span>) { 
+    <span class="keyword">return</span> <span class="string">"Hello, "</span> + <span class="variable">name</span> + <span class="string">"!"</span>; 
+};</code></pre>
+            </div>
+        </div>
+
+        <!-- Complete Flow Diagram -->
+        <div class="summary">
+            <h2>🔄 Complete Compilation Flow</h2>
+            
+            <div class="diagram">
+                <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #6d4c41, #5d4037);">
+                        <strong>📄 Source Code</strong><br>
+                        <code>index.ts</code>
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ Characters</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #7b1fa2, #6a1b9a);">
+                        <strong>1️⃣ LEXER</strong><br>
+                        Tokenization
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ Tokens</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #1976d2, #1565c0);">
+                        <strong>2️⃣ PARSER</strong><br>
+                        Syntactic Analysis
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ AST</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #00796b, #00695c);">
+                        <strong>3️⃣ AST</strong><br>
+                        Abstract Syntax Tree
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ Tree + Symbols</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #f57c00, #ef6c00);">
+                        <strong>4️⃣ BINDER</strong><br>
+                        Symbol Table Creation
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ AST + Symbol Table</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #c62828, #b71c1c);">
+                        <strong>5️⃣ CHECKER</strong><br>
+                        Type Checking
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ Validated AST</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #2e7d32, #1b5e20);">
+                        <strong>6️⃣ EMITTER</strong><br>
+                        Code Generation
+                    </div>
+                    <div class="diagram-arrow-down">⬇️ JavaScript</div>
+                    
+                    <div class="diagram-box" style="background: linear-gradient(145deg, #fdd835, #fbc02d); color: #333;">
+                        <strong>📄 Output Files</strong><br>
+                        <code>index.js</code> + <code>index.d.ts</code> + <code>index.js.map</code>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 30px;">📊 Quick Summary Table</h3>
+            <table>
+                <tr>
+                    <th>Phase</th>
+                    <th>Input</th>
+                    <th>Output</th>
+                    <th>Purpose</th>
+                </tr>
+                <tr>
+                    <td><strong>Lexer</strong></td>
+                    <td>Source code (characters)</td>
+                    <td>Tokens</td>
+                    <td>Break code into meaningful chunks</td>
+                </tr>
+                <tr>
+                    <td><strong>Parser</strong></td>
+                    <td>Tokens</td>
+                    <td>AST</td>
+                    <td>Build hierarchical structure</td>
+                </tr>
+                <tr>
+                    <td><strong>AST</strong></td>
+                    <td>-</td>
+                    <td>Tree representation</td>
+                    <td>Represent code structure</td>
+                </tr>
+                <tr>
+                    <td><strong>Binder</strong></td>
+                    <td>AST</td>
+                    <td>Symbol Table</td>
+                    <td>Track names and scopes</td>
+                </tr>
+                <tr>
+                    <td><strong>Checker</strong></td>
+                    <td>AST + Symbol Table</td>
+                    <td>Type-validated AST</td>
+                    <td>Verify type safety</td>
+                </tr>
+                <tr>
+                    <td><strong>Emitter</strong></td>
+                    <td>Validated AST</td>
+                    <td>.js, .d.ts, .map files</td>
+                    <td>Generate JavaScript output</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Key Takeaways -->
+        <div class="phase" style="border-left-color: #4caf50;">
+            <div class="phase-header">
+                <div class="phase-number" style="background: #4caf50;">✓</div>
+                <h2>Key Takeaways</h2>
+            </div>
+            
+            <ol>
+                <li><strong>TypeScript adds a compile-time safety layer</strong> - errors are caught before running</li>
+                <li><strong>All type information is erased</strong> - JavaScript has no knowledge of types at runtime</li>
+                <li><strong>Interfaces are purely compile-time</strong> - they leave no trace in the output</li>
+                <li><strong>The AST is the central structure</strong> - every phase reads or modifies it</li>
+                <li><strong>The Symbol Table enables scope resolution</strong> - it knows where every name is defined</li>
+                <li><strong>The Checker is TypeScript-specific</strong> - it's what makes TS different from JS</li>
+                <li><strong>The Emitter can target different JS versions</strong> - controlled by <code>tsconfig.json</code></li>
+            </ol>
+
+            <div class="info-box success" style="margin-top: 20px;">
+                <div class="info-box-title">🚀 Run the Compiler</div>
+                <p>To compile TypeScript:</p>
+                <pre style="background: #1e1e1e; padding: 15px; border-radius: 5px; margin-top: 10px;"><code><span class="comment"># Compile a single file</span>
+tsc index.ts
+
+<span class="comment"># Compile with config file</span>
+tsc
+
+<span class="comment"># Watch mode (recompile on changes)</span>
+tsc --watch</code></pre>
+            </div>
+        </div>
+
+        <footer>
+            <p>TypeScript Compilation Process Guide | Created for Learning Purposes</p>
+            <p style="margin-top: 10px; color: #888;">💙 TypeScript - JavaScript with syntax for types</p>
+        </footer>
+    </div>
+    <script type="module" src="dist/index.js"></script>
+</body>
+</html>

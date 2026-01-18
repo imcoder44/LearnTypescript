@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeScript Notes - Part 2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            line-height: 1.8;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative; /* Needed for top-right button positioning */
+        }
+
+        h1 {
+            text-align: center;
+            color: #3178c6;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        /* Navigation Buttons Shared Styles */
+        .nav-btn {
+            padding: 12px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            color: #1a1a2e;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        /* Back Button */
+        .back-btn {
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            box-shadow: 0 5px 20px rgba(79, 195, 247, 0.4);
+            margin-bottom: 30px;
+        }
+
+        .back-btn:hover {
+            box-shadow: 0 8px 25px rgba(79, 195, 247, 0.6);
+        }
+
+        /* Next Button (Top Right) */
+        .next-btn {
+            background: linear-gradient(145deg, #66bb6a, #43a047);
+            box-shadow: 0 5px 20px rgba(102, 187, 106, 0.4);
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+
+        .next-btn:hover {
+            box-shadow: 0 8px 25px rgba(102, 187, 106, 0.6);
+        }
+
+        /* Responsive Design for Buttons */
+        @media (max-width: 768px) {
+            .next-btn {
+                position: relative;
+                float: right;
+                margin-bottom: 30px;
+            }
+        }
+
+        /* Topic Cards */
+        .topic {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-left: 5px solid #3178c6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            clear: both; /* Ensures cards sit below floated buttons on mobile */
+        }
+
+        .topic:hover {
+            transform: translateX(5px);
+        }
+
+        /* Distinct Colors for Topics */
+        .topic.assertion { border-left-color: #e91e63; }
+        .topic.object { border-left-color: #4caf50; }
+        .topic.struct-vs-duck { border-left-color: #00bcd4; }
+        .topic.interface { border-left-color: #ab47bc; }
+        .topic.comparison { border-left-color: #ff9800; }
+        .topic.utility { border-left-color: #ffeb3b; }
+        .topic.guard { border-left-color: #f44336; }
+
+        .topic-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .topic-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            background: #3178c6;
+        }
+
+        .topic.assertion .topic-icon { background: #e91e63; }
+        .topic.object .topic-icon { background: #4caf50; }
+        .topic.struct-vs-duck .topic-icon { background: #00bcd4; }
+        .topic.interface .topic-icon { background: #ab47bc; }
+        .topic.comparison .topic-icon { background: #ff9800; }
+        .topic.utility .topic-icon { background: #fbc02d; color: #1a1a2e; }
+        .topic.guard .topic-icon { background: #f44336; }
+
+        h2 {
+            color: #4fc3f7;
+            font-size: 1.6rem;
+        }
+
+        /* Adjust header colors based on topic */
+        .topic.assertion h2 { color: #f48fb1; }
+        .topic.object h2 { color: #81c784; }
+        .topic.struct-vs-duck h2 { color: #4dd0e1; }
+        .topic.interface h2 { color: #ce93d8; }
+        .topic.comparison h2 { color: #ffb74d; }
+        .topic.utility h2 { color: #fff176; }
+        .topic.guard h2 { color: #e57373; }
+
+        h3 {
+            color: #81d4fa;
+            margin: 20px 0 10px 0;
+            font-size: 1.2rem;
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: #b0b0b0;
+        }
+
+        strong {
+            color: #e0e0e0;
+        }
+
+        /* Code Blocks */
+        .code-container {
+            margin: 20px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .code-header {
+            background: #2d2d2d;
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            color: #888;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-label {
+            background: #3178c6;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        pre {
+            background: #1e1e1e;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 0;
+        }
+
+        code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Syntax Highlighting */
+        .keyword { color: #c586c0; }
+        .type { color: #4ec9b0; }
+        .string { color: #ce9178; }
+        .number { color: #b5cea8; }
+        .comment { color: #6a9955; }
+        .function { color: #dcdcaa; }
+        .variable { color: #9cdcfe; }
+        .operator { color: #d4d4d4; }
+        .property { color: #9cdcfe; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #ff9800; /* Orange for comparison */
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        tr:hover {
+            background: rgba(255, 152, 0, 0.1);
+        }
+
+        /* Info Boxes */
+        .info-box {
+            background: rgba(49, 120, 198, 0.15);
+            border: 1px solid rgba(49, 120, 198, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-box.tip {
+            background: rgba(76, 175, 80, 0.15);
+            border-color: rgba(76, 175, 80, 0.4);
+        }
+
+        .info-box.warning {
+            background: rgba(255, 152, 0, 0.15);
+            border-color: rgba(255, 152, 0, 0.4);
+        }
+
+        .info-box.danger {
+            background: rgba(244, 67, 54, 0.15);
+            border-color: rgba(244, 67, 54, 0.4);
+        }
+
+        .info-box-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+        }
+
+        .info-box.tip .info-box-title { color: #81c784; }
+        .info-box.warning .info-box-title { color: #ffb74d; }
+        .info-box.danger .info-box-title { color: #ef9a9a; }
+
+        /* Comparison Grid */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .comparison-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            border-top: 4px solid #3178c6;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="typescript.html" class="nav-btn back-btn">← Back to Previous Topic</a>
+        
+        <a href="typescript3.html" class="nav-btn next-btn">Next Topic →</a>
+
+        <h1>📘 TypeScript Notes - Part 2</h1>
+        <p class="subtitle">Advanced Concepts: Objects, Typing, Interfaces & Utilities</p>
+
+        <div class="topic assertion">
+            <div class="topic-header">
+                <div class="topic-icon">⚡</div>
+                <h2>Forceful Type Assertions</h2>
+            </div>
+
+            <h3>📌 What is Forceful Assertion?</h3>
+            <p>Sometimes TypeScript's safety checks are too strict, and it prevents you from converting one type to another if it thinks they are completely unrelated (e.g., converting a <code>string</code> directly to a <code>number</code>). </p>
+            <p><strong>Forceful Type Assertion</strong> is a technique to override this protection by using "Double Assertion". You first cast the variable to <code>unknown</code> (or <code>any</code>), and then cast it to the desired type.</p>
+
+            <div class="info-box warning">
+                <div class="info-box-title">⚠️ Use with Extreme Caution!</div>
+                <p>This tells the compiler: "Shut up, I know what I'm doing." If you are wrong, your code will crash at runtime because you bypassed the type checker.</p>
+            </div>
+
+            <h3>📌 The "Double Assertion" Syntax</h3>
+            <p>You cannot directly cast unrelated types (like string → number). You must use an intermediate step.</p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Double Assertion Pattern</span>
+                    <span class="code-label">TypeScript</span>
+                </div>
+                <pre><code><span class="comment">// ❌ Error: TypeScript sees these as unrelated</span>
+<span class="keyword">let</span> <span class="variable">str</span> = <span class="string">"hello"</span>;
+<span class="keyword">let</span> <span class="variable">num</span> = <span class="variable">str</span> <span class="keyword">as</span> <span class="type">number</span>;  <span class="comment">// Error: Conversion of type 'string' to type 'number' may be a mistake.</span>
+
+<span class="comment">// ✅ Forceful Assertion (Double Cast)</span>
+<span class="comment">// Step 1: Cast to 'unknown' (or 'any')</span>
+<span class="comment">// Step 2: Cast to desired type</span>
+<span class="keyword">let</span> <span class="variable">forcedNum</span> = (<span class="variable">str</span> <span class="keyword">as</span> <span class="type">unknown</span>) <span class="keyword">as</span> <span class="type">number</span>; 
+
+<span class="comment">// Ideally, you should trust TS, but sometimes this is needed for legacy code or mocks.</span></code></pre>
+            </div>
+
+            <h3>📌 Practical Examples</h3>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Example 1: Mocking Objects</span>
+                    <span class="code-label">Testing</span>
+                </div>
+                <pre><code><span class="comment">// Imagine a complex user object</span>
+<span class="keyword">type</span> <span class="type">User</span> = {
+    <span class="property">id</span>: <span class="type">number</span>;
+    <span class="property">name</span>: <span class="type">string</span>;
+    <span class="property">email</span>: <span class="type">string</span>;
+    <span class="property">role</span>: <span class="string">"admin"</span> | <span class="string">"guest"</span>;
+};
+
+<span class="comment">// When testing, we might want an empty object to act as a User temporarily</span>
+<span class="comment">// ❌ This fails: {} is missing all properties of User</span>
+<span class="comment">// const mockUser: User = {}; </span>
+
+<span class="comment">// ✅ Forceful assertion lets us cheat</span>
+<span class="keyword">const</span> <span class="variable">mockUser</span> = {} <span class="keyword">as</span> <span class="type">unknown</span> <span class="keyword">as</span> <span class="type">User</span>;
+
+<span class="comment">// Now we can set properties later (but be careful, reading them before setting is undefined!)</span>
+<span class="variable">mockUser</span>.<span class="property">name</span> = <span class="string">"Test User"</span>;</code></pre>
+            </div>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Example 2: DOM Manipulation</span>
+                    <span class="code-label">DOM</span>
+                </div>
+                <pre><code><span class="comment">// Sometimes you grab a generic element but you know it's something specific </span>
+<span class="comment">// that TS doesn't recognize easily in that context.</span>
+
+<span class="keyword">const</span> <span class="variable">someElement</span> = <span class="variable">document</span>.<span class="function">getElementById</span>(<span class="string">"my-div"</span>);
+
+<span class="comment">// Forcefully treating a generic HTMLElement as an Input Element</span>
+<span class="keyword">const</span> <span class="variable">input</span> = (<span class="variable">someElement</span> <span class="keyword">as</span> <span class="type">unknown</span>) <span class="keyword">as</span> <span class="type">HTMLInputElement</span>;
+
+<span class="comment">// Now you can access .value (which regular HTMLElements don't have)</span>
+<span class="variable">console</span>.<span class="function">log</span>(<span class="variable">input</span>.<span class="property">value</span>);</code></pre>
+            </div>
+        </div>
+
+        <div class="topic object">
+            <div class="topic-header">
+                <div class="topic-icon">📦</div>
+                <h2>Objects in TypeScript</h2>
+            </div>
+
+            <h3>📌 Basic Object Typing</h3>
+            <p>Objects are the fundamental way we group data. In TypeScript, we type them by describing their properties and the types of those properties.</p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Object Literal Syntax</span>
+                    <span class="code-label" style="background: #4caf50;">Objects</span>
+                </div>
+                <pre><code><span class="comment">// Basic object with type annotation</span>
+<span class="keyword">let</span> <span class="variable">car</span>: { <span class="property">brand</span>: <span class="type">string</span>; <span class="property">year</span>: <span class="type">number</span> } = {
+    <span class="property">brand</span>: <span class="string">"Toyota"</span>,
+    <span class="property">year</span>: <span class="number">2022</span>
+};
+
+<span class="comment">// ❌ Error: Missing property</span>
+<span class="comment">// car = { brand: "Ford" }; </span>
+
+<span class="comment">// ❌ Error: Wrong type</span>
+<span class="comment">// car = { brand: "Ford", year: "2020" };</span></code></pre>
+            </div>
+
+            <h3>📌 Optional & Readonly Properties</h3>
+            <ul>
+                <li><strong>Optional (<code>?</code>):</strong> Property can be missing (undefined).</li>
+                <li><strong>Readonly:</strong> Property cannot be modified after creation.</li>
+            </ul>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span>Optional and Readonly</span>
+                    <span class="code-label" style="background: #4caf50;">Objects</span>
+                </div>
+                <pre><code><span class="keyword">type</span> <span class="type">Book</span> = {
+    <span class="keyword">readonly</span> <span class="property">isbn</span>: <span class="type">string</span>;  <span class="comment">// Cannot change</span>
+    <span class="property">title</span>: <span class="type">string</span>;
+    <span class="property">author</span>?: <span class="type">string</span>;        <span class="comment">// Optional</span>
+};
+
+<span class="keyword">let</span> <span class="variable">myBook</span>: <span class="type">Book</span> = {
+    <span class="property">isbn</span>: <span class="string">"123-456"</span>,
+    <span class="property">title</span>: <span class="string">"TypeScript Guide"</span>
+    <span class="comment">// author is missing, but that's okay!</span>
+};
+
+<span class="variable">myBook</span>.<span class="property">title</span> = <span class="string">"Advanced TypeScript"</span>; <span class="comment">// ✅ Allowed</span>
+<span class="comment">// myBook.isbn = "000-000";             // ❌ Error: Readonly property</span></code></pre>
+            </div>
+        </div>
+
+        <div class="topic struct-vs-duck">
+            <div class="topic-header">
+                <div class="topic-icon">🦆</div>
+                <h2>Structural Typing vs Duck Typing</h2>
+            </div>
+
+            <div class="comparison-grid">
+                <div class="comparison-box" style="border-top-color: #00bcd4;">
+                    <h4>🏗️ Structural Typing (TypeScript)</h4>
+                    <p>This happens at <strong>Compile Time</strong>. TypeScript doesn't care about the <em>name</em> of the type, only its <em>structure</em>. If object A has all the properties of type B, TS says "A is a B".</p>
+                    <div class="code-container">
+                        <pre><code><span class="keyword">interface</span> <span class="type">Point</span> { <span class="property">x</span>: <span class="type">number</span>; <span class="property">y</span>: <span class="type">number</span>; }
+
+<span class="keyword">function</span> <span class="function">logPoint</span>(<span class="variable">p</span>: <span class="type">Point</span>) { ... }
+
+<span class="comment">// Note: We never explicitly said this is a 'Point'</span>
+<span class="keyword">const</span> <span class="variable">obj</span> = { <span class="property">x</span>: <span class="number">10</span>, <span class="property">y</span>: <span class="number">20</span>, <span class="property">z</span>: <span class="number">30</span> };
+
+<span class="comment">// ✅ Valid! 'obj' has x and y, so it fits the structure.</span>
+<span class="function">logPoint</span>(<span class="variable">obj</span>);</code></pre>
+                    </div>
+                </div>
+
+                <div class="comparison-box" style="border-top-color: #ffca28;">
+                    <h4>🦆 Duck Typing (JavaScript/Python)</h4>
+                    <p>This happens at <strong>Runtime</strong>. "If it walks like a duck and quacks like a duck, it's a duck." The language checks if a method/property exists <em>when the code actually runs</em>.</p>
+                    <div class="code-container">
+                        <pre><code><span class="comment">// JavaScript (No Types)</span>
+<span class="keyword">function</span> <span class="function">makeSound</span>(<span class="variable">animal</span>) {
+    <span class="comment">// Runtime check: Does it have a quack method?</span>
+    <span class="keyword">if</span> (<span class="variable">animal</span>.<span class="property">quack</span>) {
+        <span class="variable">animal</span>.<span class="function">quack</span>();
+    }
+}
+
+<span class="comment">// If we pass a car, it won't crash, </span>
+<span class="comment">// it just won't quack. Logic is dynamic.</span></code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-title">🔑 Key Difference</div>
+                <p><strong>Structural Typing</strong> is a static (compile-time) check ensuring safety before code runs.<br>
+                <strong>Duck Typing</strong> is a dynamic (runtime) behavior relying on property existence during execution.</p>
+            </div>
+        </div>
+
+        <div class="topic interface">
+            <div class="topic-header">
+                <div class="topic-icon">🧩</div>
+                <h2>Interfaces</h2>
+            </div>
+            <h3>📌 What is an Interface?</h3>
+            <p>An <strong>Interface</strong> is a contract that defines the structure of an object. It exists only at compile-time.</p>
+            <div class="code-container">
+                <div class="code-header"><span>Example</span><span class="code-label" style="background: #ab47bc;">Interface</span></div>
+                <pre><code><span class="keyword">interface</span> <span class="type">User</span> {
+    <span class="property">name</span>: <span class="type">string</span>;
+    <span class="function">greet</span>(): <span class="type">void</span>;
+}
+
+<span class="keyword">const</span> <span class="variable">u</span>: <span class="type">User</span> = {
+    <span class="property">name</span>: <span class="string">"Bob"</span>,
+    <span class="function">greet</span>() { <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Hi"</span>); }
+};</code></pre>
+            </div>
+        </div>
+
+        <div class="topic comparison">
+            <div class="topic-header">
+                <div class="topic-icon">⚖️</div>
+                <h2>Interface vs Type Alias</h2>
+            </div>
+            <table>
+                <tr>
+                    <th>Feature</th>
+                    <th>🧩 Interface</th>
+                    <th>🏷️ Type Alias</th>
+                </tr>
+                <tr>
+                    <td><strong>Extensibility</strong></td>
+                    <td><code>extends</code></td>
+                    <td>Intersection (<code>&</code>)</td>
+                </tr>
+                <tr>
+                    <td><strong>Declaration Merging</strong></td>
+                    <td>✅ Supported</td>
+                    <td>❌ Not Supported</td>
+                </tr>
+                <tr>
+                    <td><strong>Best For</strong></td>
+                    <td>Objects, Classes, APIs</td>
+                    <td>Unions, Primitives, Functions</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="topic utility">
+            <div class="topic-header">
+                <div class="topic-icon">🛠️</div>
+                <h2>Utility Types (Special Types)</h2>
+            </div>
+
+            <h3>📌 Partial&lt;T&gt;</h3>
+            <p>Constructs a type with all properties of <code>T</code> set to <strong>optional</strong>.</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">interface</span> <span class="type">Todo</span> { <span class="property">title</span>: <span class="type">string</span>; <span class="property">desc</span>: <span class="type">string</span>; }
+
+<span class="comment">// 'update' can have title OR desc OR both OR neither</span>
+<span class="keyword">function</span> <span class="function">updateTodo</span>(<span class="variable">fields</span>: <span class="type">Partial&lt;Todo&gt;</span>) { ... }
+
+<span class="function">updateTodo</span>({ <span class="property">desc</span>: <span class="string">"New description"</span> }); <span class="comment">// ✅ Valid</span></code></pre>
+            </div>
+
+            <h3>📌 Pick&lt;T, K&gt;</h3>
+            <p>Constructs a type by <strong>picking</strong> a set of properties <code>K</code> from <code>T</code>.</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">interface</span> <span class="type">User</span> { <span class="property">id</span>: <span class="type">number</span>; <span class="property">name</span>: <span class="type">string</span>; <span class="property">email</span>: <span class="type">string</span>; }
+
+<span class="comment">// Only needs 'name' and 'email'</span>
+<span class="keyword">type</span> <span class="type">UserContact</span> = <span class="type">Pick&lt;User, "name" | "email"&gt;</span>;
+
+<span class="keyword">const</span> <span class="variable">contact</span>: <span class="type">UserContact</span> = { <span class="property">name</span>: <span class="string">"Alice"</span>, <span class="property">email</span>: <span class="string">"alice@test.com"</span> };
+<span class="comment">// contact.id // ❌ Error: id is not part of UserContact</span></code></pre>
+            </div>
+
+            <h3>📌 Omit&lt;T, K&gt;</h3>
+            <p>Constructs a type by <strong>removing</strong> properties <code>K</code> from <code>T</code> (The opposite of Pick).</p>
+            <div class="code-container">
+                <pre><code><span class="comment">// Remove 'email' from User, keep everything else</span>
+<span class="keyword">type</span> <span class="type">UserPreview</span> = <span class="type">Omit&lt;User, "email"&gt;</span>;
+
+<span class="keyword">const</span> <span class="variable">preview</span>: <span class="type">UserPreview</span> = { <span class="property">id</span>: <span class="number">1</span>, <span class="property">name</span>: <span class="string">"Alice"</span> };</code></pre>
+            </div>
+
+            <h3>📌 Special Type: Record&lt;K, T&gt;</h3>
+            <p>Used to map properties of a type to another type. Great for dictionaries.</p>
+            <div class="code-container">
+                <pre><code><span class="comment">// An object where keys are strings, and values are numbers</span>
+<span class="keyword">const</span> <span class="variable">scores</span>: <span class="type">Record&lt;string, number&gt;</span> = {
+    <span class="string">"Alice"</span>: <span class="number">10</span>,
+    <span class="string">"Bob"</span>: <span class="number">20</span>
+};</code></pre>
+            </div>
+        </div>
+
+        <div class="topic guard">
+            <div class="topic-header">
+                <div class="topic-icon">🛡️</div>
+                <h2>Type Guards</h2>
+            </div>
+            <p>Type Guards are expressions that perform a runtime check that guarantees the type in some scope.</p>
+
+            <h3>1. typeof Guard (Primitives)</h3>
+            <div class="code-container">
+                <pre><code><span class="keyword">function</span> <span class="function">print</span>(<span class="variable">val</span>: <span class="type">string</span> | <span class="type">number</span>) {
+    <span class="keyword">if</span> (<span class="keyword">typeof</span> <span class="variable">val</span> === <span class="string">"string"</span>) {
+        <span class="variable">console</span>.<span class="function">log</span>(<span class="variable">val</span>.<span class="function">toUpperCase</span>()); <span class="comment">// ✅ TS knows it's a string</span>
+    }
+}</code></pre>
+            </div>
+
+            <h3>2. instanceof Guard (Classes)</h3>
+            <div class="code-container">
+                <pre><code><span class="keyword">if</span> (<span class="variable">dateObj</span> <span class="keyword">instanceof</span> <span class="type">Date</span>) {
+    <span class="variable">console</span>.<span class="function">log</span>(<span class="variable">dateObj</span>.<span class="function">getFullYear</span>());
+}</code></pre>
+            </div>
+
+            <h3>3. Custom Type Guard ("is" predicate)</h3>
+            <p>We can define a function that tells TS "If this returns true, the input is definitely type X".</p>
+            <div class="code-container">
+                <pre><code><span class="keyword">interface</span> <span class="type">Fish</span> { <span class="function">swim</span>(): <span class="type">void</span>; }
+<span class="keyword">interface</span> <span class="type">Bird</span> { <span class="function">fly</span>(): <span class="type">void</span>; }
+
+<span class="comment">// Custom Type Guard Function</span>
+<span class="keyword">function</span> <span class="function">isFish</span>(<span class="variable">pet</span>: <span class="type">Fish</span> | <span class="type">Bird</span>): <span class="variable">pet</span> <span class="keyword">is</span> <span class="type">Fish</span> {
+    <span class="keyword">return</span> (<span class="variable">pet</span> <span class="keyword">as</span> <span class="type">Fish</span>).<span class="function">swim</span> !== <span class="keyword">undefined</span>;
+}
+
+<span class="keyword">function</span> <span class="function">move</span>(<span class="variable">pet</span>: <span class="type">Fish</span> | <span class="type">Bird</span>) {
+    <span class="keyword">if</span> (<span class="function">isFish</span>(<span class="variable">pet</span>)) {
+        <span class="variable">pet</span>.<span class="function">swim</span>(); <span class="comment">// ✅ TS knows pet is Fish here</span>
+    } <span class="keyword">else</span> {
+        <span class="variable">pet</span>.<span class="function">fly</span>();  <span class="comment">// ✅ TS knows pet is Bird here</span>
+    }
+}</code></pre>
+            </div>
+        </div>
+
+        <footer>
+            <p>TypeScript Notes Part 2 | Assertions, Interfaces, Utilities & Guards</p>
+            <p style="margin-top: 10px; color: #888;">💙 TypeScript - JavaScript with syntax for types</p>
+        </footer>
+    </div>
+    
+    <script type="module" src="dist/typescript2.js"></script>
+</body>
+</html>

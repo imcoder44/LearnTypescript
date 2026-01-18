@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeScript Notes - Part 3</title>
+    <style>
+        /* Base Reset & Typography */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            line-height: 1.8;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        /* Layout Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        /* Headers */
+        h1 {
+            text-align: center;
+            color: #3178c6;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            margin-top: 50px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 50px;
+            font-size: 1.1rem;
+        }
+
+        /* Navigation Buttons */
+        .nav-btn {
+            position: absolute;
+            top: 0;
+            padding: 12px 25px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #1a1a2e;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        .nav-btn:hover { transform: translateY(-3px); }
+
+        /* Button Colors */
+        .back-btn {
+            left: 0;
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            box-shadow: 0 5px 20px rgba(79, 195, 247, 0.4);
+        }
+        .back-btn:hover { box-shadow: 0 8px 25px rgba(79, 195, 247, 0.6); }
+
+        .next-btn {
+            right: 0;
+            background: linear-gradient(145deg, #66bb6a, #43a047);
+            box-shadow: 0 5px 20px rgba(102, 187, 106, 0.4);
+        }
+        .next-btn:hover { box-shadow: 0 8px 25px rgba(102, 187, 106, 0.6); }
+
+        /* Responsive Buttons */
+        @media (max-width: 768px) {
+            .nav-btn { position: static; display: block; width: 100%; text-align: center; margin-bottom: 15px; }
+            h1 { margin-top: 20px; }
+        }
+
+        /* Topic Cards */
+        .topic {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 35px;
+            margin-bottom: 40px;
+            border-left: 5px solid #3178c6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+        .topic:hover { transform: translateX(5px); }
+
+        /* Topic Specific Themes */
+        .topic.functions { border-left-color: #ff5722; }
+        .topic.arrays { border-left-color: #00bcd4; }
+        .topic.tuples { border-left-color: #9c27b0; }
+        .topic.enums { border-left-color: #ffeb3b; }
+
+        /* Headers within Topics */
+        .topic-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .topic-icon {
+            width: 55px; height: 55px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+            color: white;
+            background: #333;
+        }
+        /* Icon Colors */
+        .topic.functions .topic-icon { background: #ff5722; }
+        .topic.arrays .topic-icon { background: #00bcd4; }
+        .topic.tuples .topic-icon { background: #9c27b0; }
+        .topic.enums .topic-icon { background: #fbc02d; color: #333; }
+
+        h2 { color: #4fc3f7; font-size: 1.8rem; }
+        .topic.functions h2 { color: #ffab91; }
+        .topic.arrays h2 { color: #80deea; }
+        .topic.tuples h2 { color: #ce93d8; }
+        .topic.enums h2 { color: #fff59d; }
+
+        h3 { color: #81d4fa; margin: 25px 0 15px 0; font-size: 1.3rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+        p, li { color: #b0b0b0; margin-bottom: 10px; }
+        ul { margin-left: 25px; margin-bottom: 20px; }
+        strong { color: #e0e0e0; font-weight: 600; }
+
+        /* Code Containers */
+        .code-container {
+            margin: 25px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .code-header {
+            background: #252526;
+            padding: 8px 20px;
+            font-size: 0.8rem;
+            color: #999;
+            border-bottom: 1px solid #333;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .code-label {
+            background: #3178c6; color: white;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        pre { background: #1e1e1e; padding: 25px; overflow-x: auto; font-size: 0.95rem; }
+        code { font-family: 'Fira Code', 'Consolas', monospace; line-height: 1.6; }
+
+        /* Syntax Highlighting Colors */
+        .keyword { color: #c586c0; }
+        .type { color: #4ec9b0; }
+        .string { color: #ce9178; }
+        .number { color: #b5cea8; }
+        .comment { color: #6a9955; font-style: italic; }
+        .function { color: #dcdcaa; }
+        .variable { color: #9cdcfe; }
+        .property { color: #9cdcfe; }
+
+        /* Info Boxes */
+        .info-box {
+            background: rgba(49, 120, 198, 0.1);
+            border: 1px solid rgba(49, 120, 198, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 25px 0;
+        }
+        .info-box-title { font-weight: bold; margin-bottom: 10px; color: #4fc3f7; display: flex; align-items: center; gap: 8px; }
+
+        footer {
+            text-align: center; margin-top: 60px; padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1); color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="typescript2.html" class="nav-btn back-btn">← Previous: Advanced Types</a>
+        <a href="oop.html" class="nav-btn next-btn">Next: OOP in TypeScript →</a>
+
+        <h1>📘 TypeScript Notes - Part 3</h1>
+        <p class="subtitle">Core Building Blocks: Functions, Collections & Enums</p>
+
+        <div class="topic functions">
+            <div class="topic-header">
+                <div class="topic-icon">λ</div>
+                <h2>Functions in TypeScript</h2>
+            </div>
+            
+            <p>Functions are the primary means of passing data around in JavaScript. TypeScript adds a layer of safety by ensuring input arguments and return values match specific types.</p>
+            
+            <h3>📌 Basic Syntax</h3>
+            <p>We annotate parameters inside the parentheses and the return type after the closing parenthesis.</p>
+            <div class="code-container">
+                <div class="code-header"><span>Declaration</span><span class="code-label" style="background: #ff5722;">Function</span></div>
+                <pre><code><span class="comment">// 1. Named Function</span>
+<span class="keyword">function</span> <span class="function">add</span>(<span class="variable">x</span>: <span class="type">number</span>, <span class="variable">y</span>: <span class="type">number</span>): <span class="type">number</span> {
+    <span class="keyword">return</span> <span class="variable">x</span> + <span class="variable">y</span>;
+}
+
+<span class="comment">// 2. Arrow Function (Lambda)</span>
+<span class="keyword">const</span> <span class="function">multiply</span> = (<span class="variable">a</span>: <span class="type">number</span>, <span class="variable">b</span>: <span class="type">number</span>): <span class="type">number</span> => <span class="variable">a</span> * <span class="variable">b</span>;
+
+<span class="comment">// 3. Function Expressions (Type Signature)</span>
+<span class="comment">// We can define the 'shape' of a function variable separately</span>
+<span class="keyword">let</span> <span class="variable">divide</span>: (<span class="variable">a</span>: <span class="type">number</span>, <span class="variable">b</span>: <span class="type">number</span>) => <span class="type">number</span>;
+
+<span class="variable">divide</span> = (<span class="variable">a</span>, <span class="variable">b</span>) => <span class="variable">a</span> / <span class="variable">b</span>;</code></pre>
+            </div>
+
+            <h3>📌 Advanced Parameter Handling</h3>
+            <ul>
+                <li><strong>Optional Parameters (<code>?</code>):</strong> Used when an argument might not be passed. Must be at the end of the list.</li>
+                <li><strong>Default Parameters (<code>=</code>):</strong> Provides a fallback value if <code>undefined</code> is passed.</li>
+                <li><strong>Rest Parameters (<code>...</code>):</strong> Collects an indefinite number of arguments into an array.</li>
+            </ul>
+
+            <div class="code-container">
+                <div class="code-header"><span>Parameters</span><span class="code-label" style="background: #ff5722;">Function</span></div>
+                <pre><code><span class="comment">// Optional Parameter (lastName is not required)</span>
+<span class="keyword">function</span> <span class="function">buildName</span>(<span class="variable">firstName</span>: <span class="type">string</span>, <span class="variable">lastName</span>?: <span class="type">string</span>) {
+    <span class="keyword">if</span> (<span class="variable">lastName</span>) <span class="keyword">return</span> <span class="string">`${<span class="variable">firstName</span>} ${<span class="variable">lastName</span>}`</span>;
+    <span class="keyword">return</span> <span class="variable">firstName</span>;
+}
+
+<span class="comment">// Default Parameter (exponent defaults to 2 if not provided)</span>
+<span class="keyword">function</span> <span class="function">pow</span>(<span class="variable">base</span>: <span class="type">number</span>, <span class="variable">exponent</span>: <span class="type">number</span> = <span class="number">2</span>) {
+    <span class="keyword">return</span> <span class="variable">base</span> ** <span class="variable">exponent</span>;
+}
+
+<span class="comment">// Rest Parameter (Collecting arguments)</span>
+<span class="keyword">function</span> <span class="function">sumAll</span>(...<span class="variable">nums</span>: <span class="type">number[]</span>): <span class="type">number</span> {
+    <span class="keyword">return</span> <span class="variable">nums</span>.<span class="function">reduce</span>((<span class="variable">total</span>, <span class="variable">n</span>) => <span class="variable">total</span> + <span class="variable">n</span>, <span class="number">0</span>);
+}</code></pre>
+            </div>
+        </div>
+
+        <div class="topic arrays">
+            <div class="topic-header">
+                <div class="topic-icon">📚</div>
+                <h2>Arrays in TypeScript</h2>
+            </div>
+            
+            <p>TypeScript arrays behave just like JavaScript arrays but with strict checking of the element types. This prevents you from accidentally pushing a string into an array of numbers.</p>
+
+            <h3>📌 Declaration Styles</h3>
+            <div class="code-container">
+                <div class="code-header"><span>Declaration</span><span class="code-label" style="background: #00bcd4;">Array</span></div>
+                <pre><code><span class="comment">// Style 1: The Bracket Syntax (Preferred)</span>
+<span class="keyword">let</span> <span class="variable">fruits</span>: <span class="type">string[]</span> = [<span class="string">"Apple"</span>, <span class="string">"Orange"</span>, <span class="string">"Banana"</span>];
+
+<span class="comment">// Style 2: The Generic Syntax</span>
+<span class="keyword">let</span> <span class="variable">scores</span>: <span class="type">Array&lt;number&gt;</span> = [<span class="number">95</span>, <span class="number">80</span>, <span class="number">75</span>];
+
+<span class="comment">// Mixed Arrays (Union Types)</span>
+<span class="keyword">let</span> <span class="variable">mixed</span>: (<span class="type">string</span> | <span class="type">number</span>)[] = [<span class="number">1</span>, <span class="string">"Two"</span>, <span class="number">3</span>];</code></pre>
+            </div>
+
+            <h3>📌 Multidimensional & Readonly Arrays</h3>
+            <div class="code-container">
+                <pre><code><span class="comment">// 2D Array (Matrix)</span>
+<span class="keyword">let</span> <span class="variable">grid</span>: <span class="type">number[][]</span> = [
+    [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>],
+    [<span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>]
+];
+
+<span class="comment">// Readonly Array (Immutable)</span>
+<span class="comment">// Useful for Redux states or constant data</span>
+<span class="keyword">const</span> <span class="variable">settings</span>: <span class="type">readonly string[]</span> = [<span class="string">"Dark Mode"</span>, <span class="string">"Notifications"</span>];
+
+<span class="comment">// settings.push("New"); // ❌ Error: Property 'push' does not exist</span>
+<span class="comment">// settings[0] = "Light"; // ❌ Error: Index signature is readonly</span></code></pre>
+            </div>
+        </div>
+
+        <div class="topic tuples">
+            <div class="topic-header">
+                <div class="topic-icon">🍱</div>
+                <h2>Tuples in TypeScript</h2>
+            </div>
+            
+            <p>A <strong>Tuple</strong> is a specialized array with a <strong>fixed number of elements</strong> where we know the exact type at each position. This is extremely useful for CSV parsing, React hooks (like <code>useState</code>), or key-value pairs.</p>
+            
+            <h3>📌 Strict Ordering</h3>
+            <div class="code-container">
+                <div class="code-header"><span>Tuple Usage</span><span class="code-label" style="background: #9c27b0;">Tuple</span></div>
+                <pre><code><span class="comment">// Define a tuple: [ID, Name, IsActive]</span>
+<span class="keyword">let</span> <span class="variable">userRecord</span>: [<span class="type">number</span>, <span class="type">string</span>, <span class="type">boolean</span>];
+
+<span class="comment">// Initialize correctly</span>
+<span class="variable">userRecord</span> = [<span class="number">101</span>, <span class="string">"Alice"</span>, <span class="keyword">true</span>];
+
+<span class="comment">// ❌ Error: Type mismatch (Expected number first)</span>
+<span class="comment">// userRecord = ["Alice", 101, true]; </span>
+
+<span class="comment">// ❌ Error: Length mismatch (Too few elements)</span>
+<span class="comment">// userRecord = [101, "Alice"];</span></code></pre>
+            </div>
+
+            <h3>📌 Advanced Tuple Features</h3>
+            <p>You can name tuple elements for clarity (purely for documentation) and use destructing to unpack them.</p>
+            <div class="code-container">
+                <pre><code><span class="comment">// Labeled Tuple Elements (Changes nothing at runtime, but helps readability)</span>
+<span class="keyword">let</span> <span class="variable">httpResponse</span>: [<span class="variable">statusCode</span>: <span class="type">number</span>, <span class="variable">message</span>: <span class="type">string</span>];
+<span class="variable">httpResponse</span> = [<span class="number">404</span>, <span class="string">"Not Found"</span>];
+
+<span class="comment">// Destructuring (Unpacking)</span>
+<span class="keyword">const</span> [<span class="variable">code</span>, <span class="variable">msg</span>] = <span class="variable">httpResponse</span>;
+<span class="variable">console</span>.<span class="function">log</span>(<span class="variable">code</span>); <span class="comment">// 404</span></code></pre>
+            </div>
+        </div>
+
+        <div class="topic enums">
+            <div class="topic-header">
+                <div class="topic-icon">🏷️</div>
+                <h2>Enums (Enumerations)</h2>
+            </div>
+            
+            <p>Enums allow you to define a set of named constants. Unlike most TypeScript features, <strong>Enums are not removed during compilation</strong>—they become real objects in JavaScript.</p>
+
+            <h3>📌 Numeric Enums (Default Behavior)</h3>
+            <p>By default, enums are zero-indexed numbers. They also support <strong>Reverse Mapping</strong> (getting the name from the value).</p>
+            <div class="code-container">
+                <div class="code-header"><span>Numeric Enum</span><span class="code-label" style="background: #fbc02d; color:#1a1a2e;">Enum</span></div>
+                <pre><code><span class="keyword">enum</span> <span class="type">Status</span> {
+    <span class="variable">Pending</span>,      <span class="comment">// 0</span>
+    <span class="variable">InProgress</span>,   <span class="comment">// 1</span>
+    <span class="variable">Completed</span>     <span class="comment">// 2</span>
+}
+
+<span class="keyword">let</span> <span class="variable">currentStatus</span>: <span class="type">Status</span> = <span class="type">Status</span>.<span class="variable">InProgress</span>;
+<span class="variable">console</span>.<span class="function">log</span>(<span class="variable">currentStatus</span>); <span class="comment">// Output: 1</span>
+
+<span class="comment">// Reverse Mapping: Access the name using the number</span>
+<span class="variable">console</span>.<span class="function">log</span>(<span class="type">Status</span>[<span class="number">1</span>]); <span class="comment">// Output: "InProgress"</span></code></pre>
+            </div>
+
+            <h3>📌 String Enums</h3>
+            <p>String enums are initialized with string literals. They do not have auto-incrementing numbers and do not support reverse mapping, but they are much easier to read in logs.</p>
+            <div class="code-container">
+                <div class="code-header"><span>String Enum</span><span class="code-label" style="background: #fbc02d; color:#1a1a2e;">Enum</span></div>
+                <pre><code><span class="keyword">enum</span> <span class="type">Color</span> {
+    <span class="variable">Red</span> = <span class="string">"RED"</span>,
+    <span class="variable">Green</span> = <span class="string">"GREEN"</span>,
+    <span class="variable">Blue</span> = <span class="string">"BLUE"</span>
+}
+
+<span class="comment">// Use case: Comparing API response values</span>
+<span class="keyword">let</span> <span class="variable">serverColor</span> = <span class="string">"RED"</span>;
+
+<span class="keyword">if</span> (<span class="variable">serverColor</span> === <span class="type">Color</span>.<span class="variable">Red</span>) {
+    <span class="variable">console</span>.<span class="function">log</span>(<span class="string">"Color match!"</span>);
+}</code></pre>
+            </div>
+
+            <div class="info-box">
+                <div class="info-box-title">💡 Heterogeneous Enums</div>
+                <p>Technically, you can mix strings and numbers in a single Enum (<code>enum Mixed { No = 0, Yes = "YES" }</code>), but this is rarely useful and generally advised against.</p>
+            </div>
+        </div>
+
+        <footer>
+            <p>TypeScript Notes Part 3 | Functions, Arrays, Tuples & Enums</p>
+            <p style="margin-top: 10px; color: #888;">💙 TypeScript - JavaScript with syntax for types</p>
+        </footer>
+    </div>
+    
+    <script type="module" src="dist/typescript3.js"></script>
+</body>
+</html>
